@@ -272,13 +272,20 @@ export default function AgentDetailPage() {
   const initial = agent?.firstName?.[0] ?? agent?.lastName?.[0] ?? '·';
   const calls = agent?.agentProfile?.totalCalls || 0;
   const lead = performance?.campaignAverages?.[0] as any;
-  const score = lead ? lead.averageScore : agent?.agentProfile?.averageScore ?? 0;
+  // The header is the agent's overall average: the number the Agents list shows,
+  // where incomplete calls are not averaged. It used to be the first campaign's
+  // figure, which the backend averaged over every call (75% here, 85.3% on the
+  // list for the same agent). Before the backend sends averageScore, the stored
+  // profile figure the list reads is used.
+  const score = Number(performance?.averageScore ?? agent?.agentProfile?.averageScore ?? 0);
+  // The card is labelled with one campaign, so it shows that campaign's average.
+  const campaignScore = Number(lead ? lead.averageScore : score);
   const coachingSummary = performance?.coachingSummary;
   const categoryAverages = coachingSummary?.categoryAverages ?? [];
   const focusArea = coachingSummary?.focusArea;
 
   const headerScore = useCountUp(score, 450);
-  const cardScore = useCountUp(score, 650);
+  const cardScore = useCountUp(campaignScore, 650);
   const ringOffset = RING_C * (1 - cardScore / 100);
 
   // Journey bar draws itself once the section is in view.
@@ -369,7 +376,7 @@ export default function AgentDetailPage() {
                       {lead.campaign.replace('_', ' ')}
                     </Pill>
                   )}
-                  <div className={`font-serif-ui text-[38px] font-bold leading-none ${scoreColor(score)}`}>
+                  <div className={`font-serif-ui text-[38px] font-bold leading-none ${scoreColor(campaignScore)}`}>
                     <span className="num">{cardScore}%</span>
                   </div>
                   <p className="mt-1.5 text-[12.5px] text-ledger-muted">
@@ -380,7 +387,7 @@ export default function AgentDetailPage() {
                   <svg viewBox="0 0 90 90" className="h-full w-full -rotate-90">
                     <circle className="stroke-ledger-bg" cx="45" cy="45" r="40" fill="none" strokeWidth="8" />
                     <circle
-                      className={`${scoreStroke(score)}`}
+                      className={`${scoreStroke(campaignScore)}`}
                       cx="45" cy="45" r="40" fill="none" strokeWidth="8" strokeLinecap="round"
                       strokeDasharray={RING_C}
                       strokeDashoffset={ringOffset}
